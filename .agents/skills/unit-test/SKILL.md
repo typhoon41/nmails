@@ -13,7 +13,7 @@ Follow every rule below without exception.
 
 ### File and class naming
 
-- Name every test class with the `Fixture` suffix — `OrderProcessor.cs` → `OrderProcessorFixture.cs`.
+- Name every test class with the `Fixture` suffix — `EmailSender.cs` → `EmailSenderFixture.cs`.
 - Do **not** add `[TestFixture]` — NUnit discovers classes automatically via `[Test]` methods.
 - Test classes are always `internal sealed`.
 - Mirror the production folder structure under the test project root.
@@ -24,16 +24,16 @@ Descriptive PascalCase — no underscores, no method-name or constructor prefixe
 
 ```csharp
 // correct
-WhenEndExceedsMaxLengthThrows
-ToStringReturnsEndValue
-MissingSectionsLineThrows
-WithValidRangeCreatesSection
+WhenPickupDirectoryMissingCreatesItBeforeSaving
+SendWritesEmlFileToPickupDirectory
+ThrowsWhenRecipientsListIsEmpty
+GenerateEmailContentAppliesAllReplacements
 
 // wrong
-Constructor_WhenEndExceedsMaxLength_ThrowsArgumentOutOfRangeException
-Parse_MissingSectionsLine_ThrowsFormatException
-whenEndExceedsMaxLengthThrows
-toStringReturnsEndValue
+Send_WhenPickupDirectoryMissing_CreatesDirectory
+EmailClientStub_Send_WritesEmlFile
+whenPickupDirectoryMissingCreatesIt
+sendWritesEmlFileToPickupDirectory
 ```
 
 ---
@@ -44,13 +44,13 @@ Separate Arrange / Act / Assert with a **blank line only**. Never write `// Arra
 
 ```csharp
 [Test]
-public void ReturnsSuccessForValidOrder()
+public async Task SendWritesEmlFileToPickupDirectory()
 {
-    var order = new OrderBuilder().WithStatus(OrderStatus.Pending).Build();
+    var email = new EmailMessageBuilder().Build();
 
-    var result = _sut.Process(order);
+    await _sut.Send(email);
 
-    result.IsSuccess.ShouldBeTrue();
+    Directory.GetFiles(Settings.PickupDirectory).ShouldHaveSingleItem();
 }
 ```
 
@@ -58,13 +58,11 @@ Every test has exactly one Act line (or one `await`). When the Act is expected t
 
 ```csharp
 [Test]
-public void ThrowsWhenAmountIsNegative()
+public void ThrowsWhenRecipientsListIsEmpty()
 {
-    var account = new BankAccount();
+    Action act = () => new EmailMessage(Subjects.Valid, Contents.Valid, Array.Empty<string>());
 
-    Action act = () => account.Deposit(Amounts.Negative);
-
-    Should.Throw<ArgumentException>(act);
+    Should.Throw<InvalidOperationException>(act);
 }
 ```
 
@@ -77,10 +75,10 @@ public void ThrowsWhenAmountIsNegative()
 Never use `Assert.*`. Every assertion goes through Shouldly:
 
 ```csharp
-result.ShouldBe(42);
+result.ShouldBe(Subjects.Valid);
 result.ShouldBeNull();
-collection.ShouldContain(x => x.Id == Ids.Existing);
-Should.Throw<InvalidOperationException>(act).Message.ShouldContain("insufficient");
+collection.ShouldContain(x => x.Contains(Recipients.Valid));
+Should.Throw<InvalidOperationException>(act).Message.ShouldContain("receivers");
 ```
 
 Common Shouldly methods:
@@ -102,18 +100,16 @@ Common Shouldly methods:
 Create fakes in `[SetUp]`, assign to fields. Initialize fields with `= null!` — the project has `nullable: enable`:
 
 ```csharp
-internal sealed class OrderProcessorFixture
+internal sealed class EmailSenderFixture
 {
-    private IOrderRepository _repository = null!;
-    private IEventDispatcher _dispatcher = null!;
-    private OrderProcessor _sut = null!;
+    private IEmailClient _emailClient = null!;
+    private EmailSender _sut = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _repository = A.Fake<IOrderRepository>();
-        _dispatcher = A.Fake<IEventDispatcher>();
-        _sut = new OrderProcessor(_repository, _dispatcher);
+        _emailClient = A.Fake<IEmailClient>();
+        _sut = new EmailSender(_emailClient);
     }
 }
 ```
@@ -121,27 +117,28 @@ internal sealed class OrderProcessorFixture
 Configure return values with `A.CallTo`:
 
 ```csharp
-A.CallTo(() => _repository.GetByIdAsync(Ids.Existing)).Returns(order);
+A.CallTo(() => _emailClient.Send(A<EmailMessage>.Ignored)).Returns(Task.CompletedTask);
 ```
 
 Verify calls with `MustHaveHappened`:
 
 ```csharp
-A.CallTo(() => _repository.SaveAsync(A<Order>.That.Matches(o => o.Id == Ids.Existing)))
+A.CallTo(() => _emailClient.Send(A<EmailMessage>.That.Matches(m =>
+        m.Subject == Subjects.Valid && m.To.Contains(Recipients.Valid))))
     .MustHaveHappenedOnceExactly();
 ```
 
 ### Snapshots — Verify.NUnit
 
-Use **only** for integration tests and output too complex to assert property-by-property. Do not use Verify for plain unit tests — use Shouldly there.
+Use **only** for integration tests and output too complex to assert property-by-property, e.g. verifying rendered HTML from a `BaseEmailTemplate`. Do not use Verify for plain unit tests — use Shouldly there.
 
 ```csharp
 [Test]
-public async Task ReturnsExpectedSerializedOrder()
+public async Task GenerateEmailContentRendersTemplate()
 {
-    var order = new OrderBuilder().WithLines(3).Build();
+    var template = new WelcomeEmailTemplate(name: "Nikola");
 
-    var result = _sut.Serialize(order);
+    var result = await template.GenerateEmailContent();
 
     await Verify(result);
 }
@@ -154,7 +151,7 @@ On the first run Verify writes a `.received.txt` file. Review it, then rename it
 Inherit from `WebApplicationFactory<Program>` and override `CreateHost` to replace Autofac registrations via `ConfigureContainer<ContainerBuilder>`. Override `Dispose(bool)` — do **not** re-declare `IDisposable`, the base already provides it:
 
 ```csharp
-internal sealed class OrdersEndpointFixture : WebApplicationFactory<Program>
+internal sealed class EmailEndpointFixture : WebApplicationFactory<Program>
 {
     private HttpClient _client = null!;
 
@@ -164,18 +161,17 @@ internal sealed class OrdersEndpointFixture : WebApplicationFactory<Program>
     protected override IHost CreateHost(IHostBuilder builder)
     {
         builder.ConfigureContainer<ContainerBuilder>(c =>
-            c.RegisterInstance(A.Fake<IOtsRunner>()).As<IOtsRunner>().SingleInstance());
+            c.RegisterInstance(A.Fake<IEmailClient>()).As<IEmailClient>().SingleInstance());
 
         return base.CreateHost(builder);
     }
 
     [Test]
-    public async Task ReturnsOrderForExistingId()
+    public async Task SendEndpointReturnsAccepted()
     {
-        var response = await _client.GetAsync($"/orders/{Ids.Existing}");
+        var response = await _client.PostAsJsonAsync("/emails/send", new { to = Recipients.Valid, subject = Subjects.Valid });
 
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        await Verify(await response.Content.ReadAsStringAsync());
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
     }
 
     protected override void Dispose(bool disposing)
@@ -205,25 +201,25 @@ Common smell: multiple tests that call the same setup, the same `_sut` method, a
 Extract repeated Arrange logic into a `private` (or `private static`) method named after what it produces:
 
 ```csharp
-private Order CreateConfirmedOrder() =>
-    new OrderBuilder().WithStatus(OrderStatus.Confirmed).Build();
+private EmailMessage CreateEmailWithSingleRecipient() =>
+    new EmailMessageBuilder().WithTo(Recipients.Valid).Build();
 ```
 
 ### Builders — when construction is non-trivial
 
-Introduce a builder when an object has more than ~3 required parameters or when different tests need different subsets of optional state. Builders live in a **separate file** (`Builders/OrderBuilder.cs`) — never as nested classes:
+Introduce a builder when an object has more than ~3 required parameters or when different tests need different subsets of optional state. Builders live in a **separate file** (`Builders/EmailMessageBuilder.cs`) — never as nested classes:
 
 ```csharp
-internal sealed class OrderBuilder
+internal sealed class EmailMessageBuilder
 {
-    private Guid _id = Ids.Existing;
-    private decimal _total = Amounts.Typical;
-    private OrderStatus _status = OrderStatus.Pending;
+    private string _subject = Subjects.Valid;
+    private string _content = Contents.Valid;
+    private IEnumerable<string> _to = new[] { Recipients.Valid };
 
-    public OrderBuilder WithId(Guid id) { _id = id; return this; }
-    public OrderBuilder WithTotal(decimal total) { _total = total; return this; }
-    public OrderBuilder WithStatus(OrderStatus status) { _status = status; return this; }
-    public Order Build() => new(_id, _total, _status);
+    public EmailMessageBuilder WithSubject(string subject) { _subject = subject; return this; }
+    public EmailMessageBuilder WithContent(string content) { _content = content; return this; }
+    public EmailMessageBuilder WithTo(params string[] to) { _to = to; return this; }
+    public EmailMessage Build() => new(_subject, _content, _to);
 }
 ```
 
@@ -236,47 +232,44 @@ Add builder methods only when a test actually needs them.
 ### `[TestCase]` — when data fits inline
 
 ```csharp
-[TestCase(Amounts.Zero)]
-[TestCase(Amounts.Negative)]
-[TestCase(Amounts.OverMaximum)]
-public void ThrowsForOutOfRangeAmount(decimal amount)
+[TestCase(null)]
+[TestCase("")]
+[TestCase("   ")]
+public void ThrowsWhenSubjectIsNullOrWhitespace(string? subject)
 {
-    var account = new BankAccount();
+    Action act = () => new EmailMessage(subject!, Contents.Valid, new[] { Recipients.Valid });
 
-    Action act = () => account.Deposit(amount);
-
-    Should.Throw<ArgumentException>(act);
+    Should.Throw<ArgumentNullException>(act);
 }
 ```
 
 ### `[TestCaseSource]` — when data is complex or needs a display name
 
-Source methods live in a **separate class** suffixed `Source` (`OrderSource.cs`), never as private methods in the fixture. Reference the source class via `typeof`:
+Source methods live in a **separate class** suffixed `Source` (`EmailMessageSource.cs`), never as private methods in the fixture. Reference the source class via `typeof`:
 
 ```csharp
-[TestCaseSource(typeof(OrderSource), nameof(OrderSource.InvalidOrderCases))]
-public void RejectsInvalidOrder(Order order)
+[TestCaseSource(typeof(EmailMessageSource), nameof(EmailMessageSource.InvalidRecipientCases))]
+public void ThrowsForInvalidRecipients(IEnumerable<string> recipients)
 {
-    var result = _sut.Process(order);
+    Action act = () => new EmailMessage(Subjects.Valid, Contents.Valid, recipients);
 
-    result.IsSuccess.ShouldBeFalse();
+    Should.Throw<ArgumentException>(act);
 }
 ```
 
 ```csharp
-// OrderSource.cs
-internal static class OrderSource
+// EmailMessageSource.cs
+internal static class EmailMessageSource
 {
-    public static IEnumerable<TestCaseData> InvalidOrderCases()
+    public static IEnumerable<TestCaseData> InvalidRecipientCases()
     {
-        yield return new TestCaseData(Orders.Expired).SetName("expired");
-        yield return new TestCaseData(Orders.ZeroTotal).SetName("zeroTotal");
-        yield return new TestCaseData(Orders.MissingAddress).SetName("noShippingAddress");
+        yield return new TestCaseData(Array.Empty<string>()).SetName("emptyList");
+        yield return new TestCaseData((IEnumerable<string>)null!).SetName("nullList");
     }
 }
 ```
 
-If a source method requires helper types (e.g., a test-only `OrderEntity` subclass), declare those types as `internal sealed class` in the Source file — not as `file` types — so the fixture file can also reference them directly.
+If a source method requires helper types, declare those types as `internal sealed class` in the Source file — not as `file` types — so the fixture file can also reference them directly.
 
 When all Arrange comes from parameters there is no Arrange block — the Act line starts the body.
 
@@ -284,31 +277,33 @@ When all Arrange comes from parameters there is no Arrange block — the Act lin
 
 ## Codebooks
 
-Codebooks are `internal static class` containers that name magic literals. They live in **separate files** (`Codebooks/Amounts.cs`, etc.) — never as nested classes:
+Codebooks are `internal static class` containers that name magic literals. They live in **separate files** (`Codebooks/Subjects.cs`, etc.) — never as nested classes:
 
 ```csharp
-internal static class Amounts
+internal static class Subjects
 {
-    public const decimal Zero = 0m;
-    public const decimal Negative = -0.01m;
-    public const decimal Minimum = 0.01m;
-    public const decimal Typical = 250m;
-    public const decimal Maximum = 1_000_000m;
-    public const decimal OverMaximum = 1_000_000.01m;
+    public const string Valid = "Welcome to GMForce";
+    public const string Empty = "";
+    public const string Long = "This subject line exceeds the maximum allowed length for email subjects in most clients";
 }
 
-internal static class Ids
-{
-    public static readonly Guid Existing = Guid.Parse("11111111-0000-0000-0000-000000000001");
-    public static readonly Guid NonExisting = Guid.Parse("00000000-0000-0000-0000-000000000000");
-}
-
-internal static class Emails
+internal static class Recipients
 {
     public const string Valid = "user@example.com";
     public const string MissingAt = "userexample.com";
     public const string MissingDomain = "user@";
     public const string Empty = "";
+}
+
+internal static class Contents
+{
+    public const string Valid = "<p>Hello!</p>";
+    public const string Empty = "";
+}
+
+internal static class PickupPaths
+{
+    public static string Temp => Path.Combine(Path.GetTempPath(), "gmforce-emails-tests");
 }
 ```
 
