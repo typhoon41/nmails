@@ -1,10 +1,10 @@
-﻿using GMForce.Emails;
+using GMForce.Emails;
 using GMForce.Emails.Contracts;
 using GMForce.Emails.Models;
 using Microsoft.Extensions.Logging;
 
 namespace GMForce.Emails.Clients;
-public class EmailClientStub(SmtpSettings settings, ILogger<EmailClientStub> logger) : BaseEmailClient(settings, logger), IEmailClient
+public class EmailClientStub(BaseSmtpSettings settings, ILogger<EmailClientStub> logger) : BaseEmailClient(settings, logger), IEmailClient
 {
     public async Task Send(EmailMessage email)
     {

@@ -1,9 +1,8 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using GMForce.Emails.Contracts;
 using GMForce.Emails.Models;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
-using SmtpClient = MailKit.Net.Smtp.SmtpClient;
 
 namespace GMForce.Emails;
 
@@ -14,10 +13,10 @@ public class EmailClient(SmtpSettings settings, ILogger<EmailClient> logger) : B
         var stopWatch = new Stopwatch();
 
         using var message = CreateMimeFrom(email);
-        using (var smtpClient = new SmtpClient())
+        using (var smtpClient = CreateSmtpClient())
         {
             await smtpClient.ConnectAsync(Settings.Server, Settings.Port, SecureSocketOptions.StartTls);
-            await smtpClient.AuthenticateAsync(Settings.Username, Settings.Password);
+            await smtpClient.AuthenticateAsync(Settings.Username, settings.Password);
             _ = await smtpClient.SendAsync(message);
             await smtpClient.DisconnectAsync(true);
         }

@@ -1,6 +1,6 @@
 # GMForce.Emails
 
-Mail utilities for .NET-based applications. Provides SMTP email sending, a file-based stub for local development, and an HTML template system — all wired together via an Autofac module.
+Mail utilities for .NET-based applications. Provides SMTP email sending, OAuth2 authentication, a file-based stub for local development, and an HTML template system — all wired together via Autofac modules.
 
 ## Installation
 
@@ -9,6 +9,8 @@ dotnet add package GMForce.Emails
 ```
 
 ## Configuration
+
+### Basic SMTP (username + password)
 
 Bind `SmtpSettings` from your `appsettings.json`:
 
@@ -26,12 +28,52 @@ Bind `SmtpSettings` from your `appsettings.json`:
 }
 ```
 
-Set `UsePickupDirectory: true` during local development — emails are written as `.eml` files to `PickupDirectoryLocation` instead of being sent over SMTP. No code change required.
+### OAuth2
+
+Bind `OAuthSettings` from your `appsettings.json` (no `Password` field — credentials come from `IOAuthTokenProvider`):
+
+```json
+{
+  "OAuthSettings": {
+    "Server": "smtp.office365.com",
+    "Port": 587,
+    "Username": "noreply@example.com",
+    "FromDescription": "Example App",
+    "UsePickupDirectory": false,
+    "PickupDirectoryLocation": ""
+  }
+}
+```
+
+Implement `IOAuthTokenProvider` in your application to supply access tokens:
+
+```csharp
+public class AzureTokenProvider(ITokenAcquisition tokenAcquisition) : IOAuthTokenProvider
+{
+    public async Task<string> GetAccessTokenAsync() =>
+        await tokenAcquisition.GetAccessTokenForAppAsync("https://outlook.office365.com/.default");
+}
+```
+
+Register the provider alongside the module:
+
+```csharp
+builder.RegisterType<AzureTokenProvider>().As<IOAuthTokenProvider>().InstancePerLifetimeScope();
+builder.RegisterModule(new OAuthEmailModule(withTemplateSender: true));
+```
+
+Set `UsePickupDirectory: true` during local development on either settings type — emails are written as `.eml` files to `PickupDirectoryLocation` instead of being sent over SMTP.
 
 ## Registration (Autofac)
 
+Use `EmailModule` for username/password auth, `OAuthEmailModule` for OAuth2. Both have identical constructor signatures:
+
 ```csharp
+// Basic auth
 builder.RegisterModule(new EmailModule(withTemplateSender: true));
+
+// OAuth2
+builder.RegisterModule(new OAuthEmailModule(withTemplateSender: true));
 ```
 
 Pass `withTemplateSender: false` if you only need raw `IEmailClient` without the higher-level `EmailSender`.
@@ -85,9 +127,11 @@ public class WelcomeService(ISendEmailTemplate sender)
 
 ## How client selection works
 
-`EmailModule` resolves `SmtpSettings` from the Autofac container and registers either:
+Both modules resolve their respective settings record from the Autofac container and register:
 
-- `EmailClient` — connects via MailKit over StartTLS and authenticates with the provided credentials
-- `EmailClientStub` — writes `.eml` files to `PickupDirectoryLocation`, creating the directory if it does not exist
-
-The selection is driven entirely by `SmtpSettings.UsePickupDirectory`.
+| Settings | `UsePickupDirectory` | Registered client |
+|---|---|---|
+| `SmtpSettings` | false | `EmailClient` (StartTLS + password) |
+| `SmtpSettings` | true | `EmailClientStub` (writes .eml files) |
+| `OAuthSettings` | false | `OAuthEmailClient` (StartTLS + XOAUTH2) |
+| `OAuthSettings` | true | `EmailClientStub` (writes .eml files) |

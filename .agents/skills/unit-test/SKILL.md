@@ -48,7 +48,7 @@ public async Task SendWritesEmlFileToPickupDirectory()
 {
     var email = new EmailMessageBuilder().Build();
 
-    await _sut.Send(email);
+    await _emailClientStub.Send(email);
 
     Directory.GetFiles(Settings.PickupDirectory).ShouldHaveSingleItem();
 }
@@ -103,13 +103,13 @@ Create fakes in `[SetUp]`, assign to fields. Initialize fields with `= null!` �
 internal sealed class EmailSenderFixture
 {
     private IEmailClient _emailClient = null!;
-    private EmailSender _sut = null!;
+    private EmailSender _emailSender = null!;
 
     [SetUp]
     public void SetUp()
     {
         _emailClient = A.Fake<IEmailClient>();
-        _sut = new EmailSender(_emailClient);
+        _emailSender = new EmailSender(_emailClient);
     }
 }
 ```
@@ -156,7 +156,10 @@ internal sealed class EmailEndpointFixture : WebApplicationFactory<Program>
     private HttpClient _client = null!;
 
     [SetUp]
-    public void SetUp() => _client = CreateClient();
+    public void SetUp()
+    {
+        _client = CreateClient();
+    }
 
     protected override IHost CreateHost(IHostBuilder builder)
     {
@@ -176,8 +179,9 @@ internal sealed class EmailEndpointFixture : WebApplicationFactory<Program>
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing) {
             _client.Dispose();
+        }
 
         base.Dispose(disposing);
     }
@@ -216,10 +220,28 @@ internal sealed class EmailMessageBuilder
     private string _content = Contents.Valid;
     private IEnumerable<string> _to = new[] { Recipients.Valid };
 
-    public EmailMessageBuilder WithSubject(string subject) { _subject = subject; return this; }
-    public EmailMessageBuilder WithContent(string content) { _content = content; return this; }
-    public EmailMessageBuilder WithTo(params string[] to) { _to = to; return this; }
-    public EmailMessage Build() => new(_subject, _content, _to);
+    public EmailMessageBuilder WithSubject(string subject)
+    {
+        _subject = subject;
+        return this;
+    }
+
+    public EmailMessageBuilder WithContent(string content)
+    {
+        _content = content;
+        return this;
+    }
+
+    public EmailMessageBuilder WithTo(params string[] to)
+    {
+        _to = to;
+        return this;
+    }
+
+    public EmailMessage Build()
+    {
+        return new(_subject, _content, _to);
+    }
 }
 ```
 
@@ -329,7 +351,7 @@ Shared pre-built domain objects reused across multiple fixture classes go in a `
 ## General rules
 
 - `[SetUp]` only for state that **every** test in the class needs; use a private factory method for state needed by only some tests.
-- `_sut` is the consistent name for the system under test.
+- Name the system-under-test field after the concrete type, camelCase with underscore prefix: `EmailSender _emailSender`, `EmailClientStub _emailClientStub`.
 - One assertion concept per test — multiple `ShouldBe` / `Should*` calls are fine when they verify the same logical outcome.
 - Never assert on implementation details or internal state.
 - Never use `Thread.Sleep` or `DateTime.Now` — inject `TimeProvider` or a fake.

@@ -1,13 +1,16 @@
-﻿using GMForce.Emails.Models;
+using GMForce.Emails.Models;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 using MimeKit.Text;
+using SmtpClient = MailKit.Net.Smtp.SmtpClient;
 
 namespace GMForce.Emails;
-public abstract class BaseEmailClient(SmtpSettings settings, ILogger<BaseEmailClient> logger)
+public abstract class BaseEmailClient(BaseSmtpSettings settings, ILogger<BaseEmailClient> logger)
 {
     protected ILogger<BaseEmailClient> Logger { get; } = logger ?? throw new ArgumentNullException(nameof(logger));
-    protected SmtpSettings Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
+    protected BaseSmtpSettings Settings { get; } = settings ?? throw new ArgumentNullException(nameof(settings));
+
+    protected virtual SmtpClient CreateSmtpClient() => new();
 
     protected MimeMessage CreateMimeFrom(EmailMessage email)
     {

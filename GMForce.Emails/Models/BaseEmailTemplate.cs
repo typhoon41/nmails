@@ -1,9 +1,9 @@
-﻿using MimeKit;
+using MimeKit;
 
 namespace GMForce.Emails.Models;
 public abstract class BaseEmailTemplate
 {
-    public async Task<string> GenerateEmailContent()
+    public virtual async Task<string> GenerateEmailContent()
     {
         var builder = new BodyBuilder();
         using (var sourceReader = File.OpenText(TemplatePath))
