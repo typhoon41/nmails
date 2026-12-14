@@ -66,7 +66,8 @@ builder.RegisterModule(new OAuthEmailModule(withTemplateSender: true));
 
 `GoogleTokenProvider` is a ready-made `IOAuthTokenProvider` for Gmail (`smtp.gmail.com`, port 587). Google issues no
 token from a client ID and secret alone, so it exchanges a refresh token for a one-hour access token and reuses that
-until a minute before it expires. Register it as a single instance so the token is shared:
+until a minute before it expires. It resolves `IHttpClientFactory`, so the host must register it (`services.AddHttpClient()`,
+with the service collection populated into Autofac). Register the provider as a single instance so the token is shared:
 
 ```csharp
 builder.Register(context => new GoogleTokenProvider(
