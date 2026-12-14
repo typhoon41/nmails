@@ -15,7 +15,7 @@ dotnet build --configuration Release --no-restore
 dotnet pack --configuration Release -p:Version=<version>
 ```
 
-There are no tests yet (the test step is commented out in CI).
+Run the tests with `dotnet test`. CI doesn't run them yet (the step is commented out in `Deployment/Templates/build.yaml`).
 
 ## Architecture
 
@@ -25,6 +25,8 @@ There are no tests yet (the test step is commented out in CI).
 - `BaseEmailClient` — shared `CreateMimeFrom(EmailMessage)` that builds a `MimeMessage` (HTML body, `FromDescription` as display name)
 - `EmailClient` — real implementation; connects via MailKit over StartTLS, authenticates, sends
 - `EmailClientStub` — dev/local implementation; writes `.eml` files to `SmtpSettings.PickupDirectoryLocation` instead of sending
+- `OAuthEmailClient` — signs in with XOAUTH2, using an access token from `IOAuthTokenProvider`
+- `GoogleTokenProvider` — `IOAuthTokenProvider` for Gmail: exchanges a refresh token (`GoogleOAuthSettings`) at Google's token endpoint and caches the access token until a minute before it expires
 
 ### Configuration
 

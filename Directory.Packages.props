@@ -11,6 +11,7 @@
         <PackageVersion Include="MailKit" Version="4.16.0" />
         <PackageVersion Include="MicroElements.Swashbuckle.FluentValidation" Version="7.2.1" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(DotnetVersion)" />
+        <PackageVersion Include="Microsoft.Extensions.Http" Version="$(DotnetVersion)" />
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(DotnetVersion)" />
         <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.4.0" />
         <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
