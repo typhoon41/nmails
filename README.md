@@ -62,6 +62,32 @@ builder.RegisterType<AzureTokenProvider>().As<IOAuthTokenProvider>().InstancePer
 builder.RegisterModule(new OAuthEmailModule(withTemplateSender: true));
 ```
 
+#### Gmail
+
+`GoogleTokenProvider` is a ready-made `IOAuthTokenProvider` for Gmail (`smtp.gmail.com`, port 587). Google issues no
+token from a client ID and secret alone, so it exchanges a refresh token for a one-hour access token and reuses that
+until a minute before it expires. It resolves `IHttpClientFactory`, so the host must register it (`services.AddHttpClient()`,
+with the service collection populated into Autofac). Register the provider as a single instance so the token is shared:
+
+```csharp
+builder.Register(context => new GoogleTokenProvider(
+        new GoogleOAuthSettings(clientId, clientSecret, refreshToken),
+        context.Resolve<IHttpClientFactory>(),
+        TimeProvider.System))
+    .As<IOAuthTokenProvider>()
+    .SingleInstance();
+```
+
+To get the refresh token once:
+
+1. Google Cloud console → OAuth consent screen: set the publishing status to **In production**. In Testing, Google
+   expires refresh tokens after 7 days. An unverified app only shows a warning when you consent with your own account.
+2. Create an OAuth client of type **Web application** with the authorized redirect URI
+   `https://developers.google.com/oauthplayground`.
+3. In the [OAuth Playground](https://developers.google.com/oauthplayground), open the settings (gear icon), tick
+   "Use your own OAuth credentials" and enter the client ID and secret. Authorize the scope `https://mail.google.com/`
+   while signed in as the sending Gmail account, then exchange the code. Keep the refresh token as a secret.
+
 Set `UsePickupDirectory: true` during local development on either settings type — emails are written as `.eml` files to `PickupDirectoryLocation` instead of being sent over SMTP.
 
 ## Registration (Autofac)

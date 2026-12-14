@@ -5,7 +5,7 @@ pool:
   vmImage: 'ubuntu-latest'
 
 variables:
-  applicationVersion: 0.0.1
+  applicationVersion: 0.1.0
   dotnetVersion: 10.0.x
 
 name: $(applicationVersion).$(Rev:r)
