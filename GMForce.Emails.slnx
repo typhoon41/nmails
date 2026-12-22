@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Deployment/">
     <File Path="Deployment/azure-pipelines.yml" />
+    <File Path="Deployment/code-analysis.yml" />
   </Folder>
   <Folder Name="/Deployment/Templates/">
     <File Path="Deployment/Templates/build.yaml" />

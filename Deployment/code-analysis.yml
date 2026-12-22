@@ -1,0 +1,35 @@
+# Code analysis with free tools from toolkit analysis/ (analysis/docs/ADOPTING.md in typhoon41/toolkit).
+
+trigger: none
+pr: none
+
+schedules:
+  - cron: '0 2 * * 1-6'
+    displayName: Daily
+    branches:
+      include: [ main ]
+    always: false                  # skipped when main has no commit since the last successful scheduled run
+  - cron: '0 2 * * 0'
+    displayName: Weekly
+    branches:
+      include: [ main ]
+    always: true                   # the Change gate stage skips a week without code commits
+
+resources:
+  repositories:
+    - repository: toolkit
+      type: github
+      name: typhoon41/toolkit
+      endpoint: typhoon41
+
+stages:
+  - template: analysis/templates/stages/code-analysis.yml@toolkit
+    parameters:
+      dotnet:
+        solution: GMForce.Emails.slnx
+        version: 11.x
+        testProjects: [ GMForce.Emails.Tests ]
+      sonarCloud:
+        organization: typhoon41
+        projectKey: typhoon41_nmails
+      changePaths: [ GMForce.Emails, GMForce.Emails.Tests, Directory.Build.props, Directory.Build.targets, Directory.Packages.props ]
