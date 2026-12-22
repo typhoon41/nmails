@@ -1,5 +1,4 @@
-using System.Diagnostics;
-using GMForce.Emails.Contracts;
+﻿using GMForce.Emails.Contracts;
 using GMForce.Emails.Models;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
@@ -11,22 +10,13 @@ public class OAuthEmailClient(OAuthSettings settings, IOAuthTokenProvider tokenP
 {
     private readonly IOAuthTokenProvider _tokenProvider = tokenProvider ?? throw new ArgumentNullException(nameof(tokenProvider));
 
-    public async Task Send(EmailMessage email)
-    {
-        var stopWatch = new Stopwatch();
-
-        using var message = CreateMimeFrom(email);
-        using (var smtpClient = CreateSmtpClient())
-        {
-            await smtpClient.ConnectAsync(Settings.Server, Settings.Port, SecureSocketOptions.StartTls);
-            var token = await _tokenProvider.GetAccessTokenAsync();
-            var oauth2 = new SaslMechanismOAuth2(Settings.Username, token);
-            await smtpClient.AuthenticateAsync(oauth2);
-            _ = await smtpClient.SendAsync(message);
-            await smtpClient.DisconnectAsync(true);
-        }
-
-        logger.LogDebug("Email {Subject}, using host: {Server} and port: {Port}, sent in [{ElapsedMilliseconds}ms]",
-            message.Subject, Settings.Server, Settings.Port, stopWatch.ElapsedMilliseconds);
-    }
+    public Task Send(EmailMessage email, CancellationToken cancellationToken = default) =>
+        SendOverSmtp(
+            email,
+            async smtpClient =>
+            {
+                var token = await _tokenProvider.GetAccessToken(cancellationToken);
+                await smtpClient.AuthenticateAsync(new SaslMechanismOAuth2(Settings.Username, token), cancellationToken);
+            },
+            cancellationToken);
 }

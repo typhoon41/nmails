@@ -1,62 +1,26 @@
+﻿using GMForce.Emails.Clients;
+using GMForce.Emails.Contracts;
+using GMForce.Emails.Tests.Clients.Outcomes;
+using Microsoft.Extensions.Logging.Testing;
+
 namespace GMForce.Emails.Tests.Clients;
+
 internal sealed class OAuthEmailClientFixture
 {
-    private IOAuthTokenProvider _tokenProvider = null!;
-    private SmtpClient _smtpClient = null!;
-    private TestableOAuthEmailClient _testableOAuthEmailClient = null!;
-
-    [TearDown]
-    public void TearDown()
-    {
-        _smtpClient.Dispose();
-    }
-
-    [SetUp]
-    public void SetUp()
-    {
-        _tokenProvider = A.Fake<IOAuthTokenProvider>();
-        _smtpClient = SmtpClients.Fake();
-
-        A.CallTo(() => _tokenProvider.GetAccessTokenAsync()).Returns(Tokens.Valid);
-
-        _testableOAuthEmailClient = new TestableOAuthEmailClient(OAuthConfigs.Valid, _tokenProvider, A.Fake<ILogger<OAuthEmailClient>>(), _smtpClient);
-    }
-
     [Test]
-    public async Task SendCallsGetAccessTokenAsyncOnce()
+    public async Task SendAfterAccessTokenSignIn()
     {
-        var email = new EmailMessageBuilder().Build();
+        var tokenProvider = A.Fake<IOAuthTokenProvider>();
+        _ = A.CallTo(() => tokenProvider.GetAccessToken(A<CancellationToken>._)).Returns(Mailbox.AccessToken);
+        using var conversation = new SmtpConversation();
+        var emailClient = conversation.Join(ClientSigningInWith(tokenProvider));
 
-        await _testableOAuthEmailClient.Send(email);
+        await emailClient.Send(new EmailMessageBuilder().Build(), TestContext.CurrentContext.CancellationToken);
 
-        A.CallTo(() => _tokenProvider.GetAccessTokenAsync())
-            .MustHaveHappenedOnceExactly();
+        conversation.Outcome.ShouldEqual(SmtpOutcome.ExpectedFor($"XOAUTH2 {Mailbox.Address} {Mailbox.AccessToken}"));
     }
 
-    [Test]
-    public async Task SendAuthenticatesWithOAuthMechanism()
-    {
-        var email = new EmailMessageBuilder().Build();
-
-        await _testableOAuthEmailClient.Send(email);
-
-        A.CallTo(() => _smtpClient.AuthenticateAsync(
-                A<SaslMechanism>.That.Matches(m => m is SaslMechanismOAuth2),
-                A<CancellationToken>._))
-            .MustHaveHappenedOnceExactly();
-    }
-
-    private sealed class TestableOAuthEmailClient(
-        OAuthSettings settings,
-        IOAuthTokenProvider tokenProvider,
-        ILogger<OAuthEmailClient> logger,
-        SmtpClient smtpClient) : OAuthEmailClient(settings, tokenProvider, logger)
-    {
-        private readonly SmtpClient _smtpClient = smtpClient;
-
-        protected override SmtpClient CreateSmtpClient()
-        {
-            return _smtpClient;
-        }
-    }
+    private static OAuthEmailClient ClientSigningInWith(IOAuthTokenProvider tokenProvider) => A.Fake<OAuthEmailClient>(options => options
+        .WithArgumentsForConstructor(() => new OAuthEmailClient(Mailbox.WithOAuth, tokenProvider, new FakeLogger<OAuthEmailClient>()))
+        .CallsBaseMethods());
 }

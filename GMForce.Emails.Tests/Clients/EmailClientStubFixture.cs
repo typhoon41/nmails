@@ -1,63 +1,36 @@
+﻿using GMForce.Emails.Clients;
+using GMForce.Emails.Tests.Clients.Outcomes;
+using Microsoft.Extensions.Logging.Testing;
+
 namespace GMForce.Emails.Tests.Clients;
+
 internal sealed class EmailClientStubFixture
 {
-    private EmailClientStub _emailClientStub = null!;
-
-    [SetUp]
-    public void SetUp()
+    [Test]
+    public async Task WriteEmailToMissingFolder()
     {
-        if (Directory.Exists(PickupPaths.Temp))
-        {
-            Directory.Delete(PickupPaths.Temp, recursive: true);
-        }
+        using var pickup = new TemporaryFolder();
+        var email = new EmailMessageBuilder().WithRecipients([Recipients.Customer, Recipients.Colleague]).Build();
 
-        var settings = new SmtpSettings
-        {
-            PickupDirectoryLocation = PickupPaths.Temp,
-            Username = Recipients.Valid,
-            FromDescription = "GMForce Test"
-        };
-        _emailClientStub = new EmailClientStub(settings, A.Fake<ILogger<EmailClientStub>>());
-    }
+        await StubWritingTo(pickup).Send(email, TestContext.CurrentContext.CancellationToken);
 
-    [TearDown]
-    public void TearDown()
-    {
-        if (Directory.Exists(PickupPaths.Temp))
-        {
-            Directory.Delete(PickupPaths.Temp, recursive: true);
-        }
+        var written = await ReceivedEmail.StoredAt(pickup.Files.Single());
+        written.ShouldEqual(ReceivedEmail.ExpectedFor(Recipients.Customer, Recipients.Colleague));
     }
 
     [Test]
-    public async Task SendCreatesPickupDirectoryWhenMissing()
+    public async Task KeepEverySimultaneousEmail()
     {
-        var email = new EmailMessageBuilder().Build();
+        const int emails = 1000;
+        using var pickup = new TemporaryFolder();
+        var stub = StubWritingTo(pickup);
 
-        await _emailClientStub.Send(email);
+        await Parallel.ForAsync(0, emails, TestContext.CurrentContext.CancellationToken,
+            async (_, cancellationToken) => await stub.Send(new EmailMessageBuilder().Build(), cancellationToken));
 
-        Directory.Exists(PickupPaths.Temp).ShouldBeTrue();
+        pickup.Files.Length.ShouldEqual(emails);
     }
 
-    [Test]
-    public async Task SendWritesEmlFileToPickupDirectory()
-    {
-        var email = new EmailMessageBuilder().Build();
-
-        await _emailClientStub.Send(email);
-
-        Directory.GetFiles(PickupPaths.Temp).ShouldHaveSingleItem();
-    }
-
-    [Test]
-    public async Task SendWritesEmlFileWithCorrectSubject()
-    {
-        var email = new EmailMessageBuilder().WithSubject(Subjects.Valid).Build();
-
-        await _emailClientStub.Send(email);
-
-        var file = Directory.GetFiles(PickupPaths.Temp).ShouldHaveSingleItem();
-        var content = await File.ReadAllTextAsync(file);
-        content.ShouldContain(Subjects.Valid);
-    }
+    private static EmailClientStub StubWritingTo(TemporaryFolder pickup) =>
+        new(Mailbox.WithPassword with { PickupDirectoryLocation = pickup.Location }, new FakeLogger<EmailClientStub>());
 }

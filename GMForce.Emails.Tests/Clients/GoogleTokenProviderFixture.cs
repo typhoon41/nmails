@@ -1,63 +1,59 @@
-﻿using System.Net;
+﻿using GMForce.Emails.Clients;
+using GMForce.Emails.Tests.Clients.Outcomes;
 using GMForce.Emails.Tests.Clients.Sources;
-using GMForce.Emails.Tests.Fakes;
+using Microsoft.Extensions.Time.Testing;
 
 namespace GMForce.Emails.Tests.Clients;
 
 internal sealed class GoogleTokenProviderFixture
 {
     [Test]
-    public async Task ReturnsAccessTokenGoogleGranted()
+    public async Task ExchangeRefreshTokenForAccessToken()
     {
-        using var endpoint = GoogleTokenEndpoint.Granting(Tokens.Valid);
-        using var provider = ProviderFor(endpoint, new MovableClock());
+        using var endpoint = new GoogleEndpoint(GoogleAccount.Granted);
+        using var provider = ProviderFor(endpoint, new FakeTimeProvider());
 
-        var token = await provider.GetAccessTokenAsync();
+        var accessToken = await provider.GetAccessToken(TestContext.CurrentContext.CancellationToken);
 
-        token.ShouldBe(Tokens.Valid);
-    }
-
-    [Test]
-    public async Task ExchangesRefreshTokenAtGoogle()
-    {
-        using var endpoint = GoogleTokenEndpoint.Granting(Tokens.Valid);
-        using var provider = ProviderFor(endpoint, new MovableClock());
-
-        _ = await provider.GetAccessTokenAsync();
-
-        endpoint.Requests.ShouldBe([GoogleClients.RefreshGrant]);
+        new TokenOutcome(accessToken, endpoint.Requests).ShouldEqual(TokenOutcome.Expected);
     }
 
     [TestCaseSource(typeof(TokenLifetimeSource), nameof(TokenLifetimeSource.Cases))]
-    public async Task AsksGoogleOnlyWhenTokenRunsOut(TimeSpan elapsed, int expectedRequests)
+    public async Task AskAgainOnlyWhenTokenRunsOut(TokenLifetimeData row)
     {
-        using var endpoint = GoogleTokenEndpoint.Granting(Tokens.Valid);
-        var clock = new MovableClock();
+        using var endpoint = new GoogleEndpoint(GoogleAccount.Granted);
+        var clock = new FakeTimeProvider();
         using var provider = ProviderFor(endpoint, clock);
-        _ = await provider.GetAccessTokenAsync();
-        clock.Advance(elapsed);
+        _ = await provider.GetAccessToken(TestContext.CurrentContext.CancellationToken);
+        clock.Advance(row.Elapsed);
 
-        _ = await provider.GetAccessTokenAsync();
+        _ = await provider.GetAccessToken(TestContext.CurrentContext.CancellationToken);
 
-        endpoint.Requests.Count.ShouldBe(expectedRequests);
+        endpoint.Requests.Count.ShouldEqual(row.ExpectedRequests);
+    }
+
+    [TestCaseSource(typeof(RefusedTokenSource), nameof(RefusedTokenSource.Cases))]
+    public async Task ReportWhyGoogleGaveNoToken(RefusedTokenData row)
+    {
+        using var endpoint = new GoogleEndpoint(row.Answer, row.Status);
+        using var provider = ProviderFor(endpoint, new FakeTimeProvider());
+
+        var failure = await Failure.Of<HttpRequestException>(() => provider.GetAccessToken(TestContext.CurrentContext.CancellationToken));
+
+        RefusalOutcome.Of(failure).ShouldEqual(row.Expected);
     }
 
     [Test]
-    public async Task ThrowsWhenGoogleRefusesRefreshToken()
+    public void StopWhenCancelled()
     {
-        using var endpoint = GoogleTokenEndpoint.Refusing();
-        using var provider = ProviderFor(endpoint, new MovableClock());
+        using var endpoint = new GoogleEndpoint(GoogleAccount.Granted);
+        using var provider = ProviderFor(endpoint, new FakeTimeProvider());
 
-        var exception = await Should.ThrowAsync<HttpRequestException>(provider.GetAccessTokenAsync());
+        Func<Task> act = () => provider.GetAccessToken(new CancellationToken(canceled: true));
 
-        (exception.StatusCode, exception.Message.Contains("invalid_grant", StringComparison.Ordinal))
-            .ShouldBe((HttpStatusCode.BadRequest, true));
+        act.ShouldBeCancelled();
     }
 
-    private static GoogleTokenProvider ProviderFor(GoogleTokenEndpoint endpoint, MovableClock clock)
-    {
-        var clients = A.Fake<IHttpClientFactory>();
-        A.CallTo(() => clients.CreateClient(A<string>._)).ReturnsLazily(() => new HttpClient(endpoint, disposeHandler: false));
-        return new GoogleTokenProvider(GoogleClients.Valid, clients, clock);
-    }
+    private static GoogleTokenProvider ProviderFor(GoogleEndpoint endpoint, TimeProvider clock) =>
+        new(GoogleAccount.Settings, endpoint.Clients, clock);
 }

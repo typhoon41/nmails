@@ -1,14 +1,16 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>GMForce.Emails</PackageId>
+        <Version>1.0.0</Version>
+        <Description>Mail utilities for .NET applications: SMTP and OAuth2 sending, HTML templates and a file-based stub.</Description>
+        <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    </PropertyGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+    </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Autofac" />
         <PackageReference Include="GMForce.Bricks" />
-        <PackageReference Include="MicroElements.Swashbuckle.FluentValidation" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
-        <PackageReference Include="Microsoft.Extensions.Http" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
         <PackageReference Include="MailKit" />
-        <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
-        <PackageReference Include="MimeKit" />
-        <PackageReference Include="Swashbuckle.AspNetCore" />
     </ItemGroup>
 </Project>

@@ -1,12 +1,23 @@
 # GMForce.Emails
 
-Mail utilities for .NET-based applications. Provides SMTP email sending, OAuth2 authentication, a file-based stub for local development, and an HTML template system — all wired together via Autofac modules.
+Email for .NET 11 applications: SMTP with a password or OAuth2, HTML templates, and a stub that writes emails to files
+during development, wired together by Autofac modules.
 
-## Installation
-
-```
+```sh
 dotnet add package GMForce.Emails
 ```
+
+## Upgrading from 0.1
+
+- The package targets `net11.0` only and depends on GMForce.Bricks 1.0 and MailKit 5. MailKit 5 comes with
+  `MimeKit.Core`: an application that signs or encrypts emails itself (S/MIME, PGP, DKIM) adds `MimeKit.Cryptography`.
+- `IOAuthTokenProvider.GetAccessTokenAsync()` is now `GetAccessToken(CancellationToken cancellationToken = default)`.
+- `IEmailClient.Send`, `ISendEmailTemplate.Send` and `BaseEmailTemplate.GenerateEmailContent` take an optional
+  `CancellationToken`. Callers need no change; implementations and overrides add the parameter.
+- `EmailMessage.To` is an `IReadOnlyCollection<string>`, copied when the message is created.
+- `GoogleAccessToken` is no longer public.
+- `EmailClientStub` names its files with a version 7 GUID instead of the clock's ticks. They still sort by time.
+- Swashbuckle, EF Core and the other packages 0.1 pinned are no longer direct dependencies. Reference those you use.
 
 ## Configuration
 
@@ -30,7 +41,7 @@ Bind `SmtpSettings` from your `appsettings.json`:
 
 ### OAuth2
 
-Bind `OAuthSettings` from your `appsettings.json` (no `Password` field — credentials come from `IOAuthTokenProvider`):
+Bind `OAuthSettings` from your `appsettings.json` (no `Password` field: credentials come from `IOAuthTokenProvider`):
 
 ```json
 {
@@ -45,12 +56,13 @@ Bind `OAuthSettings` from your `appsettings.json` (no `Password` field — crede
 }
 ```
 
-Implement `IOAuthTokenProvider` in your application to supply access tokens:
+Implement `IOAuthTokenProvider` in your application to supply access tokens. It is asked for one on every email, so it
+should cache them:
 
 ```csharp
 public class AzureTokenProvider(ITokenAcquisition tokenAcquisition) : IOAuthTokenProvider
 {
-    public async Task<string> GetAccessTokenAsync() =>
+    public async Task<string> GetAccessToken(CancellationToken cancellationToken = default) =>
         await tokenAcquisition.GetAccessTokenForAppAsync("https://outlook.office365.com/.default");
 }
 ```
@@ -88,7 +100,10 @@ To get the refresh token once:
    "Use your own OAuth credentials" and enter the client ID and secret. Authorize the scope `https://mail.google.com/`
    while signed in as the sending Gmail account, then exchange the code. Keep the refresh token as a secret.
 
-Set `UsePickupDirectory: true` during local development on either settings type — emails are written as `.eml` files to `PickupDirectoryLocation` instead of being sent over SMTP.
+### Local development
+
+Set `UsePickupDirectory: true` on either settings type: emails are written as `.eml` files to `PickupDirectoryLocation`
+instead of being sent over SMTP.
 
 ## Registration (Autofac)
 
@@ -104,6 +119,15 @@ builder.RegisterModule(new OAuthEmailModule(withTemplateSender: true));
 
 Pass `withTemplateSender: false` if you only need raw `IEmailClient` without the higher-level `EmailSender`.
 
+Both modules resolve their settings record from the container and register:
+
+| Settings | `UsePickupDirectory` | Registered client |
+|---|---|---|
+| `SmtpSettings` | false | `EmailClient` (StartTLS + password) |
+| `SmtpSettings` | true | `EmailClientStub` (writes .eml files) |
+| `OAuthSettings` | false | `OAuthEmailClient` (StartTLS + XOAUTH2) |
+| `OAuthSettings` | true | `EmailClientStub` (writes .eml files) |
+
 ## Sending a plain email
 
 Inject `IEmailClient` directly for low-level sending:
@@ -111,15 +135,8 @@ Inject `IEmailClient` directly for low-level sending:
 ```csharp
 public class MyService(IEmailClient emailClient)
 {
-    public async Task Notify(string address)
-    {
-        var message = new EmailMessage(
-            subject: "Hello",
-            content: "<p>Welcome!</p>",
-            to: new[] { address }
-        );
-        await emailClient.Send(message);
-    }
+    public Task Notify(string address, CancellationToken cancellationToken) =>
+        emailClient.Send(new EmailMessage("Hello", "<p>Welcome!</p>", [address]), cancellationToken);
 }
 ```
 
@@ -134,7 +151,7 @@ public class WelcomeEmailTemplate(string recipientName) : BaseEmailTemplate
 
     protected override IDictionary<string, string> Replacements => new Dictionary<string, string>
     {
-        { "{{Name}}", recipientName }
+        ["{{Name}}"] = WebUtility.HtmlEncode(recipientName)
     };
 }
 ```
@@ -142,22 +159,17 @@ public class WelcomeEmailTemplate(string recipientName) : BaseEmailTemplate
 ```csharp
 public class WelcomeService(ISendEmailTemplate sender)
 {
-    public async Task SendWelcome(string email, string name)
-    {
-        await sender.Send(email, new WelcomeEmailTemplate(name), "Welcome aboard!");
-    }
+    public Task SendWelcome(string email, string name, CancellationToken cancellationToken) =>
+        sender.Send(email, new WelcomeEmailTemplate(name), "Welcome aboard!", cancellationToken);
 }
 ```
 
-`BaseEmailTemplate.GenerateEmailContent()` reads the HTML file from disk and applies the `Replacements` dictionary as plain string substitutions.
+`BaseEmailTemplate.GenerateEmailContent()` reads the HTML file from disk and replaces each key with its value exactly as
+given, so HTML-encode anything a user typed.
 
-## How client selection works
+## Releases
 
-Both modules resolve their respective settings record from the Autofac container and register:
-
-| Settings | `UsePickupDirectory` | Registered client |
-|---|---|---|
-| `SmtpSettings` | false | `EmailClient` (StartTLS + password) |
-| `SmtpSettings` | true | `EmailClientStub` (writes .eml files) |
-| `OAuthSettings` | false | `OAuthEmailClient` (StartTLS + XOAUTH2) |
-| `OAuthSettings` | true | `EmailClientStub` (writes .eml files) |
+Every release is listed on [GitHub releases](https://github.com/typhoon41/nmails/releases) with notes generated from
+the commit messages. A release happens when a merged pull request bumps `<Version>` in
+`GMForce.Emails/GMForce.Emails.csproj`; see the
+[commit convention](https://github.com/typhoon41/toolkit/blob/main/release/docs/CONTRIBUTING.md).
