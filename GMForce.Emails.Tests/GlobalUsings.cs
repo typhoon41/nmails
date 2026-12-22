@@ -1,13 +1,4 @@
-global using FakeItEasy;
-global using GMForce.Emails;
-global using GMForce.Emails.Clients;
-global using GMForce.Emails.Contracts;
 global using GMForce.Emails.Models;
-global using GMForce.Emails.Services;
-global using GMForce.Emails.Tests;
-global using GMForce.Emails.Tests.Builders;
-global using MailKit.Net.Smtp;
-global using MailKit.Security;
-global using Microsoft.Extensions.Logging;
-global using NUnit.Framework;
-global using Shouldly;
+global using GMForce.Emails.Tests.Arrangement.Builders;
+global using GMForce.Emails.Tests.Arrangement.Codebooks;
+global using GMForce.Emails.Tests.Comparison;

@@ -1,53 +1,23 @@
 namespace GMForce.Emails.Tests.Models;
+
 internal sealed class EmailMessageFixture
 {
     [Test]
-    public void ThrowsWhenSubjectIsNull()
+    public void RejectMissingRecipients()
     {
-        Action act = () => _ = new EmailMessage(null!, Contents.Valid, [Recipients.Valid]);
+        Action act = () => new EmailMessageBuilder().WithRecipients([]).Build();
 
-        Should.Throw<ArgumentNullException>(act);
+        act.ShouldThrow<InvalidOperationException>();
     }
 
     [Test]
-    public void ThrowsWhenContentIsNull()
+    public void KeepRecipientsGivenAtCreation()
     {
-        Action act = () => _ = new EmailMessage(Subjects.Valid, null!, [Recipients.Valid]);
+        List<string> recipients = [Recipients.Customer];
+        var email = new EmailMessageBuilder().WithRecipients(recipients).Build();
 
-        Should.Throw<ArgumentNullException>(act);
-    }
+        recipients.Add(Recipients.Colleague);
 
-    [Test]
-    public void ThrowsWhenRecipientsIsNull()
-    {
-        Action act = () => _ = new EmailMessage(Subjects.Valid, Contents.Valid, null!);
-
-        Should.Throw<ArgumentNullException>(act);
-    }
-
-    [Test]
-    public void ThrowsWhenRecipientsIsEmpty()
-    {
-        Action act = () => _ = new EmailMessage(Subjects.Valid, Contents.Valid, []);
-
-        Should.Throw<InvalidOperationException>(act).Message.ShouldContain("receivers");
-    }
-
-    [Test]
-    public void CreatesMessageWithValidArguments()
-    {
-        var message = new EmailMessageBuilder().Build();
-
-        message.Subject.ShouldBe(Subjects.Valid);
-        message.Content.ShouldBe(Contents.Valid);
-        message.To.ShouldContain(Recipients.Valid);
-    }
-
-    [Test]
-    public void PreservesMultipleRecipients()
-    {
-        var message = new EmailMessageBuilder().WithTo(Recipients.Valid, Recipients.Secondary).Build();
-
-        message.To.Count().ShouldBe(2);
+        email.ShouldEqual(new EmailMessageBuilder().WithRecipients([Recipients.Customer]).Build());
     }
 }

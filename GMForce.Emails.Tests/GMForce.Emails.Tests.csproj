@@ -1,15 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <IsTestProject>true</IsTestProject>
-        <OutputType>Library</OutputType>
-    </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="FakeItEasy" />
-        <PackageReference Include="Microsoft.NET.Test.Sdk" />
-        <PackageReference Include="NUnit" />
-        <PackageReference Include="NUnit.Analyzers" />
-        <PackageReference Include="NUnit3TestAdapter" />
-        <PackageReference Include="Shouldly" />
+        <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" />
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    </ItemGroup>
+    <ItemGroup>
+        <AssemblyAttribute Include="NUnit.Framework.ParallelizableAttribute">
+            <_Parameter1>NUnit.Framework.ParallelScope.Fixtures</_Parameter1>
+            <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+        </AssemblyAttribute>
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\GMForce.Emails\GMForce.Emails.csproj" />

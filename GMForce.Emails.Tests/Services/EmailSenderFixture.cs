@@ -1,75 +1,32 @@
+using GMForce.Emails.Contracts;
+using GMForce.Emails.Services;
+
 namespace GMForce.Emails.Tests.Services;
+
 internal sealed class EmailSenderFixture
 {
-    private IEmailClient _emailClient = null!;
-    private EmailSender _emailSender = null!;
-
-    [SetUp]
-    public void SetUp()
+    [Test]
+    public async Task SendRenderedTemplate()
     {
-        _emailClient = A.Fake<IEmailClient>();
-        _emailSender = new EmailSender(_emailClient);
+        var emailClient = A.Fake<IEmailClient>();
+        var template = A.Fake<BaseEmailTemplate>();
+        _ = A.CallTo(() => template.GenerateEmailContent(A<CancellationToken>._)).Returns(Welcome.Content);
+
+        await new EmailSender(emailClient).Send(Recipients.Customer, template, Welcome.Subject, TestContext.CurrentContext.CancellationToken);
+
+        SentThrough(emailClient).ShouldEqual(new EmailMessageBuilder().Build());
     }
 
     [Test]
-    public async Task SendWithTemplateDelegatesToEmailClient()
+    public async Task SendGivenContent()
     {
-        var template = new TestEmailTemplate();
+        var emailClient = A.Fake<IEmailClient>();
 
-        await _emailSender.Send(Recipients.Valid, template, Subjects.Valid);
+        await new EmailSender(emailClient).Send(Recipients.Customer, Welcome.Subject, Welcome.Content);
 
-        A.CallTo(() => _emailClient.Send(A<EmailMessage>._))
-            .MustHaveHappenedOnceExactly();
+        SentThrough(emailClient).ShouldEqual(new EmailMessageBuilder().Build());
     }
 
-    [Test]
-    public async Task SendWithRawContentDelegatesToEmailClient()
-    {
-        await _emailSender.Send(Recipients.Valid, Subjects.Valid, Contents.Valid);
-
-        A.CallTo(() => _emailClient.Send(A<EmailMessage>._))
-            .MustHaveHappenedOnceExactly();
-    }
-
-    [Test]
-    public async Task SendPassesCorrectSubjectToEmailClient()
-    {
-        await _emailSender.Send(Recipients.Valid, Subjects.Valid, Contents.Valid);
-
-        A.CallTo(() => _emailClient.Send(A<EmailMessage>.That.Matches(m => m.Subject == Subjects.Valid)))
-            .MustHaveHappenedOnceExactly();
-    }
-
-    [Test]
-    public async Task SendPassesCorrectRecipientToEmailClient()
-    {
-        await _emailSender.Send(Recipients.Valid, Subjects.Valid, Contents.Valid);
-
-        A.CallTo(() => _emailClient.Send(A<EmailMessage>.That.Matches(m => m.To.Contains(Recipients.Valid))))
-            .MustHaveHappenedOnceExactly();
-    }
-
-    [Test]
-    public async Task SendWithTemplatePassesCorrectSubject()
-    {
-        var template = new TestEmailTemplate();
-
-        await _emailSender.Send(Recipients.Valid, template, Subjects.Valid);
-
-        A.CallTo(() => _emailClient.Send(A<EmailMessage>.That.Matches(m => m.Subject == Subjects.Valid)))
-            .MustHaveHappenedOnceExactly();
-    }
-
-    private sealed class TestEmailTemplate : BaseEmailTemplate
-    {
-        protected override string TemplatePath
-        {
-            get { return string.Empty; }
-        }
-
-        public override Task<string> GenerateEmailContent()
-        {
-            return Task.FromResult(Contents.Valid);
-        }
-    }
+    private static EmailMessage? SentThrough(IEmailClient emailClient) =>
+        Fake.GetCalls(emailClient).Single().GetArgument<EmailMessage>(0);
 }
