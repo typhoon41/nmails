@@ -10,7 +10,6 @@
         <PackageReference Include="NUnit.Analyzers" />
         <PackageReference Include="NUnit3TestAdapter" />
         <PackageReference Include="Shouldly" />
-        <PackageReference Include="Verify.NUnit" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\GMForce.Emails\GMForce.Emails.csproj" />

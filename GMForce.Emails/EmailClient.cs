@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using GMForce.Emails.Contracts;
 using GMForce.Emails.Models;
+using MailKit;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
 
