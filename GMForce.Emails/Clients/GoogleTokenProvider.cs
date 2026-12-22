@@ -1,5 +1,4 @@
-﻿using System.Net.Http.Json;
-using GMForce.Emails.Contracts;
+﻿using GMForce.Emails.Contracts;
 using GMForce.Emails.Models;
 
 namespace GMForce.Emails.Clients;

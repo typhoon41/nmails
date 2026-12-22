@@ -1,4 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <PackageId>GMForce.Emails</PackageId>
+        <Version>0.1.0</Version>
+        <Description>Mail utilities for .NET applications: SMTP and OAuth2 sending, HTML templates and a file-based stub.</Description>
+        <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    </PropertyGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+    </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Autofac" />
         <PackageReference Include="GMForce.Bricks" />
