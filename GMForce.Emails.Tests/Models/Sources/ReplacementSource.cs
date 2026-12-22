@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Models.Sources;
+﻿namespace GMForce.Emails.Tests.Models.Sources;
 
 /// <remarks>A culture-sensitive search doesn't find a token that a combining mark follows.</remarks>
 internal static class ReplacementSource

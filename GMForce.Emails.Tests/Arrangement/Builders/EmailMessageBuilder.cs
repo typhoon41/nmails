@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Arrangement.Builders;
+﻿namespace GMForce.Emails.Tests.Arrangement.Builders;
 
 internal sealed class EmailMessageBuilder
 {

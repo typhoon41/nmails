@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Contracts;
+﻿namespace GMForce.Emails.Contracts;
 
 public interface IOAuthTokenProvider
 {

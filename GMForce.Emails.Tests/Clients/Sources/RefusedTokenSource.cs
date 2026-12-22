@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using GMForce.Emails.Tests.Clients.Outcomes;
 
 namespace GMForce.Emails.Tests.Clients.Sources;

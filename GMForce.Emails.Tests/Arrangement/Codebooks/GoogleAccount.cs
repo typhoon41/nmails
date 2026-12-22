@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Arrangement.Codebooks;
+﻿namespace GMForce.Emails.Tests.Arrangement.Codebooks;
 
 internal static class GoogleAccount
 {

@@ -1,4 +1,4 @@
-using GMForce.Emails.Contracts;
+﻿using GMForce.Emails.Contracts;
 using GMForce.Emails.Services;
 
 namespace GMForce.Emails.Tests.Services;

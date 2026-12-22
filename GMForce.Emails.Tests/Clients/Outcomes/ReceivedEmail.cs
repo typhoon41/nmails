@@ -1,4 +1,4 @@
-using MimeKit;
+﻿using MimeKit;
 
 namespace GMForce.Emails.Tests.Clients.Outcomes;
 

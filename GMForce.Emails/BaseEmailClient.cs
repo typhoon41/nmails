@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using GMForce.Emails.Models;
 using MailKit;
 using MailKit.Security;

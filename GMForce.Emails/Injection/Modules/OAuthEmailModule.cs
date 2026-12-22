@@ -1,4 +1,4 @@
-using Autofac;
+﻿using Autofac;
 using GMForce.Bricks.Initialization.Injection;
 using GMForce.Emails.Clients;
 using GMForce.Emails.Contracts;

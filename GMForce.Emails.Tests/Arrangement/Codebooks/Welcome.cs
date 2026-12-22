@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Arrangement.Codebooks;
+﻿namespace GMForce.Emails.Tests.Arrangement.Codebooks;
 
 /// <summary>The email the tests send.</summary>
 internal static class Welcome

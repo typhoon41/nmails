@@ -1,4 +1,4 @@
-using GMForce.Emails.Clients;
+﻿using GMForce.Emails.Clients;
 using GMForce.Emails.Injection.Modules;
 using GMForce.Emails.Tests.Injection.Modules.Outcomes;
 

@@ -1,4 +1,4 @@
-using GMForce.Emails.Tests.Models.Sources;
+﻿using GMForce.Emails.Tests.Models.Sources;
 
 namespace GMForce.Emails.Tests.Models;
 

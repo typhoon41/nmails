@@ -1,4 +1,4 @@
-using GMForce.Emails.Clients;
+﻿using GMForce.Emails.Clients;
 using GMForce.Emails.Tests.Clients.Outcomes;
 using GMForce.Emails.Tests.Clients.Sources;
 using Microsoft.Extensions.Time.Testing;

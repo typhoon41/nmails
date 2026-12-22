@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Models;
+﻿namespace GMForce.Emails.Tests.Models;
 
 internal sealed class EmailMessageFixture
 {

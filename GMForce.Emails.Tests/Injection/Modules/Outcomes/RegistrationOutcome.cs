@@ -1,4 +1,4 @@
-using Autofac;
+﻿using Autofac;
 using GMForce.Bricks.Logging.Contracts;
 using GMForce.Emails.Contracts;
 

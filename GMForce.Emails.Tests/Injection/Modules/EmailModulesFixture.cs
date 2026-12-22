@@ -1,4 +1,4 @@
-using Autofac;
+﻿using Autofac;
 using GMForce.Emails.Contracts;
 using GMForce.Emails.Tests.Injection.Modules.Outcomes;
 using GMForce.Emails.Tests.Injection.Modules.Sources;

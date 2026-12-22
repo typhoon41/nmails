@@ -1,4 +1,5 @@
 ﻿namespace GMForce.Emails.Models;
+
 public class EmailMessage
 {
     public string Subject { get; }

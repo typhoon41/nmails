@@ -1,4 +1,5 @@
-namespace GMForce.Emails.Models;
+﻿namespace GMForce.Emails.Models;
+
 public abstract record BaseSmtpSettings
 {
     public string Server { get; set; } = string.Empty;

@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Arrangement.Builders;
+﻿namespace GMForce.Emails.Tests.Arrangement.Builders;
 
 /// <summary>Faked templates that render through the real base class.</summary>
 internal static class EmailTemplates

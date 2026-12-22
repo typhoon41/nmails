@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Models;
+﻿namespace GMForce.Emails.Models;
 
 public abstract class BaseEmailTemplate
 {

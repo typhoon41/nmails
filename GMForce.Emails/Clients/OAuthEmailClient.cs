@@ -1,4 +1,4 @@
-using GMForce.Emails.Contracts;
+﻿using GMForce.Emails.Contracts;
 using GMForce.Emails.Models;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;

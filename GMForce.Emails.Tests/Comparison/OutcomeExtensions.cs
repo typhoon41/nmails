@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Comparison;
+﻿namespace GMForce.Emails.Tests.Comparison;
 
 /// <summary>The single assertion of every test: whole outcomes compared once.</summary>
 internal static class OutcomeExtensions

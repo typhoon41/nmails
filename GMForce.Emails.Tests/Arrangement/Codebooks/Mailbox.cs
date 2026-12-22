@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Arrangement.Codebooks;
+﻿namespace GMForce.Emails.Tests.Arrangement.Codebooks;
 
 /// <summary>The account the emails are sent from.</summary>
 internal static class Mailbox

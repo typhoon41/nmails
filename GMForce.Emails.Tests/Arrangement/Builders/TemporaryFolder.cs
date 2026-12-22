@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Arrangement.Builders;
+﻿namespace GMForce.Emails.Tests.Arrangement.Builders;
 
 /// <summary>A folder only one test uses, not yet created, and deleted with everything in it afterwards.</summary>
 internal sealed class TemporaryFolder : IDisposable

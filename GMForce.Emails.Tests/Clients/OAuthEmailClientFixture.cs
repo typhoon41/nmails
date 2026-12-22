@@ -1,4 +1,4 @@
-using GMForce.Emails.Clients;
+﻿using GMForce.Emails.Clients;
 using GMForce.Emails.Contracts;
 using GMForce.Emails.Tests.Clients.Outcomes;
 using Microsoft.Extensions.Logging.Testing;

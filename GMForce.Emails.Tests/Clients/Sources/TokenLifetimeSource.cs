@@ -1,4 +1,4 @@
-namespace GMForce.Emails.Tests.Clients.Sources;
+﻿namespace GMForce.Emails.Tests.Clients.Sources;
 
 internal static class TokenLifetimeSource
 {

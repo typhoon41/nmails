@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using GMForce.Emails.Tests.Clients.Outcomes;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
