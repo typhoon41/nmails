@@ -15,7 +15,7 @@ public class EmailClientStub(BaseSmtpSettings settings, ILogger<EmailClientStub>
 
         using var message = CreateMimeFrom(email);
 
-        var filePath = Path.Combine(Settings.PickupDirectoryLocation, $"{DateTime.UtcNow.Ticks}.eml");
+        var filePath = Path.Combine(Settings.PickupDirectoryLocation, $"{Guid.CreateVersion7()}.eml");
         await message.WriteToAsync(filePath);
 
         Logger.LogDebug("Email '{Subject}' is written to filesystem: {FilePath}", message.Subject, filePath);
