@@ -32,4 +32,4 @@ stages:
       sonarCloud:
         organization: typhoon41
         projectKey: typhoon41_nmails
-      changePaths: [ GMForce.Emails, GMForce.Emails.Tests, GMForce.Emails.slnx,Directory.Build.props, Directory.Build.targets, Directory.Packages.props ]
+      changePaths: [ GMForce.Emails, GMForce.Emails.Tests, GMForce.Emails.slnx, Directory.Build.props, Directory.Build.targets, Directory.Packages.props ]
