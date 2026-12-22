@@ -11,7 +11,7 @@ public class EmailClient(SmtpSettings settings, ILogger<EmailClient> logger) : B
 {
     public async Task Send(EmailMessage email)
     {
-        var stopWatch = new Stopwatch();
+        var stopWatch = Stopwatch.StartNew();
 
         using var message = CreateMimeFrom(email);
         using (var smtpClient = CreateSmtpClient())

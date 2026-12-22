@@ -14,7 +14,7 @@ public class OAuthEmailClient(OAuthSettings settings, IOAuthTokenProvider tokenP
 
     public async Task Send(EmailMessage email)
     {
-        var stopWatch = new Stopwatch();
+        var stopWatch = Stopwatch.StartNew();
 
         using var message = CreateMimeFrom(email);
         using (var smtpClient = CreateSmtpClient())
