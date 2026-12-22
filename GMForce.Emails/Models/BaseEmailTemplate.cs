@@ -13,7 +13,7 @@ public abstract class BaseEmailTemplate
 
         foreach (var replacement in Replacements)
         {
-            builder.HtmlBody = builder.HtmlBody.Replace(replacement.Key, replacement.Value, StringComparison.CurrentCulture);
+            builder.HtmlBody = builder.HtmlBody.Replace(replacement.Key, replacement.Value, StringComparison.Ordinal);
         }
 
         return builder.HtmlBody;
