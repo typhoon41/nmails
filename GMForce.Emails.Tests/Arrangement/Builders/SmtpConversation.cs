@@ -19,7 +19,7 @@ internal sealed class SmtpConversation : IDisposable
         _ = A.CallTo(() => _smtpClient.ConnectAsync(A<string>._, A<int>._, A<SecureSocketOptions>._, A<CancellationToken>._))
             .Invokes((string server, int port, SecureSocketOptions security, CancellationToken _) =>
                 _steps.Add($"connect {server}:{port} {security}"))
-            .Returns(Task.Delay(connectionTime));
+            .ReturnsLazily(() => Task.Delay(connectionTime));
         _ = A.CallTo(() => _smtpClient.AuthenticateAsync(A<Encoding>._, A<ICredentials>._, A<CancellationToken>._))
             .Invokes((Encoding _, ICredentials credentials, CancellationToken _) => SignIn("password", credentials));
         _ = A.CallTo(() => _smtpClient.AuthenticateAsync(A<SaslMechanism>._, A<CancellationToken>._))
