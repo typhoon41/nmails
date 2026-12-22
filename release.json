@@ -1,0 +1,5 @@
+{
+  "units": [
+    { "name": "GMForce.Emails", "type": "nuget", "projects": ["GMForce.Emails/GMForce.Emails.csproj"] }
+  ]
+}

@@ -1,78 +1,27 @@
+# Builds every push and PR; publishes GMForce.Emails to nuget.org when a merge to main bumps <Version> in
+# GMForce.Emails/GMForce.Emails.csproj, after approval in the 'Publish to NuGet' environment
+# (toolkit release/docs/ADOPTING.md).
+
 trigger:
-- main
+  branches:
+    include: [ main ]
 
-pool:
-  vmImage: 'ubuntu-latest'
+pr:
+  branches:
+    include: [ main ]
 
-variables:
-  applicationVersion: 0.1.0
-  dotnetVersion: 10.0.x
-
-name: $(applicationVersion).$(Rev:r)
+resources:
+  repositories:
+    - repository: toolkit
+      type: github
+      name: typhoon41/toolkit
+      endpoint: typhoon41
 
 stages:
-- stage: 'Build'
-  displayName: 'Build'
-  jobs:
-  - template: 'Templates/build.yaml'
+  - template: release/templates/stages/package-release.yml@toolkit
     parameters:
-      applicationVersion: $(applicationVersion)
-      dotnetVersion: $(dotnetVersion)
-
-- stage: NugetPublish
-  displayName: Publish package to NuGet
-  dependsOn: Build
-  condition: succeeded()
-  jobs:
-  - job: WaitForValidation
-    displayName: Wait for approval
-    pool: server
-    timeoutInMinutes: 21600 # job times out in 15 days, can't be a variable
-    steps:
-    - task: ManualValidation@0
-      timeoutInMinutes: 21600 # job times out in 15 days, can't be a variable
-      inputs:
-        notifyUsers: |
-          nizzotyphoon41@hotmail.com
-        instructions: 'Please approve production deploy so it could be executed'
-        onTimeout: reject
-  - deployment: Publish
-    environment: Publish to NuGet
-    variables:
-    - group: Deploy
-    dependsOn: WaitForValidation
-    condition: succeeded('WaitForValidation')
-    strategy:
-      runOnce:
-        deploy:
-          steps:
-          - download: none
-          - task: UseDotNet@2
-            displayName: 'Set .Net version'
-            inputs:
-              version: $(dotnetVersion)
-          - task: DownloadBuildArtifacts@1
-            inputs:
-              buildType: 'current'
-              downloadType: 'specific'
-              artifactName: 'NEmails-$(Build.BuildNumber)'
-              downloadPath: '$(System.ArtifactsDirectory)'
-          - task: CmdLine@2
-            displayName: 'Push NuGet Package'
-            inputs:
-              script: 'dotnet nuget push "$(System.ArtifactsDirectory)/NEmails-$(Build.BuildNumber)/*.nupkg" -k $(NugetApiKey) -s "https://api.nuget.org/v3/index.json" --skip-duplicate --no-symbols'
-
-  - job: git_tag
-    displayName: Create Git tag
-    dependsOn: Publish
-    steps:
-    - checkout: self
-      displayName: 'Checkout current repo'
-      persistCredentials: true
-    - task: Bash@3
-      displayName: Create Git tag
-      inputs:
-        targetType: 'inline'
-        script: |
-          git tag v$(Build.BuildNumber)
-          git push origin v$(Build.BuildNumber)
+      releaseVariableGroup: Deploy   # holds the NuGet push key as NuGetApiKey
+      environment: Publish to NuGet  # approval, branch control and exclusive lock live on this environment
+      dotnetVersion: 11.x
+      buildSteps:
+        - template: Templates/build.yaml@self   # resolved relative to this file
