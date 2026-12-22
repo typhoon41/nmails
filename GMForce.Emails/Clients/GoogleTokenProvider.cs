@@ -20,14 +20,14 @@ public sealed class GoogleTokenProvider(GoogleOAuthSettings settings, IHttpClien
     private string _accessToken = string.Empty;
     private DateTimeOffset _renewAt = DateTimeOffset.MinValue;
 
-    public async Task<string> GetAccessTokenAsync()
+    public async Task<string> GetAccessToken(CancellationToken cancellationToken = default)
     {
-        await _refreshing.WaitAsync();
+        await _refreshing.WaitAsync(cancellationToken);
         try
         {
             if (_clock.GetUtcNow() >= _renewAt)
             {
-                await Refresh();
+                await Refresh(cancellationToken);
             }
 
             return _accessToken;
@@ -38,12 +38,9 @@ public sealed class GoogleTokenProvider(GoogleOAuthSettings settings, IHttpClien
         }
     }
 
-    public void Dispose()
-    {
-        _refreshing.Dispose();
-    }
+    public void Dispose() => _refreshing.Dispose();
 
-    private async Task Refresh()
+    private async Task Refresh(CancellationToken cancellationToken)
     {
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -53,14 +50,14 @@ public sealed class GoogleTokenProvider(GoogleOAuthSettings settings, IHttpClien
             ["refresh_token"] = _settings.RefreshToken
         });
         using var client = _clients.CreateClient(nameof(GoogleTokenProvider));
-        using var response = await client.PostAsync(TokenEndpoint, form);
+        using var response = await client.PostAsync(TokenEndpoint, form, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            var reason = await response.Content.ReadAsStringAsync();
+            var reason = await response.Content.ReadAsStringAsync(cancellationToken);
             throw new HttpRequestException($"Google refused the refresh token: {reason}", null, response.StatusCode);
         }
 
-        var token = await response.Content.ReadFromJsonAsync<GoogleAccessToken>()
+        var token = await response.Content.ReadFromJsonAsync<GoogleAccessToken>(cancellationToken)
             ?? throw new HttpRequestException("Google answered the refresh token with an empty body.");
         _accessToken = token.AccessToken;
         _renewAt = _clock.GetUtcNow().AddSeconds(token.ExpiresInSeconds) - ExpiryMargin;
