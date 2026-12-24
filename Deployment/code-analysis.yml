@@ -29,7 +29,13 @@ stages:
         solution: GMForce.Emails.slnx
         version: 11.x
         testProjects: [ GMForce.Emails.Tests ]
-      sonarCloud:
-        organization: typhoon41
-        projectKey: typhoon41_nmails
+        mutationWindowDays: 7
+        mutationTimeoutMinutes: 20
+      # The free SonarQube Cloud plan answers 403 for any branch but main, which fails the quality gate step.
+      ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+        sonarCloud:
+          organization: typhoon41
+          projectKey: typhoon41_nmails
+          # Without it the scan starts above both checkouts: no Git history, and toolkit included.
+          properties: sonar.projectBaseDir=$(System.DefaultWorkingDirectory)
       changePaths: [ GMForce.Emails, GMForce.Emails.Tests, GMForce.Emails.slnx, Directory.Build.props, Directory.Build.targets, Directory.Packages.props ]
