@@ -167,6 +167,14 @@ public class WelcomeService(ISendEmailTemplate sender)
 `BaseEmailTemplate.GenerateEmailContent()` reads the HTML file from disk and replaces each key with its value exactly as
 given, so HTML-encode anything a user typed.
 
+## Code analysis
+
+`Deployment/code-analysis.yml` runs the shared
+[toolkit analysis](https://github.com/typhoon41/toolkit/blob/main/analysis/README.md) on a schedule. Findings are in
+[GitHub code scanning](https://github.com/typhoon41/nmails/security/code-scanning) and
+[SonarQube Cloud](https://sonarcloud.io/dashboard?id=typhoon41_nmails), and each Azure DevOps run that analyses the code has
+a summary and the test coverage. Weekly and manual runs add a mutation report; a week without code changes is skipped.
+
 ## Releases
 
 Every release is listed on [GitHub releases](https://github.com/typhoon41/nmails/releases) with notes generated from

@@ -1,0 +1,8 @@
+{
+  "stryker-config": {
+    "since": {
+      "enabled": false,
+      "ignore-changes-in": [ "**/packages.lock.json" ]
+    }
+  }
+}

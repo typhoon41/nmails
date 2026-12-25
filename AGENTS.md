@@ -56,6 +56,15 @@ GMForce.Emails.Tests/   Fixtures mirroring the library folders, with Sources/ an
   come from the toolkit template: change them there and run `/conventions:dotnet-build` here.
 - Package versions live only in `Directory.Packages.props`.
 
+## Code analysis
+
+`Deployment/code-analysis.yml` only configures the shared template in
+[toolkit `analysis/`](https://github.com/typhoon41/toolkit/blob/main/analysis/README.md), which documents the tools, the
+parameters and where results show. It runs daily when `main` changed and weekly when code changed in the last 7 days.
+Change a tool or its version in toolkit, not here. Mutation testing there covers only code changed in the last 7 days
+and code covered by changed tests; `dotnet stryker` in `GMForce.Emails.Tests` runs it on the whole library. SonarQube
+Cloud runs on `main` only.
+
 ## Releasing
 
 Released through the toolkit `release/` tooling (github.com/typhoon41/toolkit), configured by `release.json` and
